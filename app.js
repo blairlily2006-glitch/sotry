@@ -320,7 +320,11 @@ function showGeneration(task) {
   openModal(`<div class="generation-panel"><div class="generation-illustration"><span class="generation-moon">☾</span><span class="generation-star">✦</span><span class="generation-cloud cloud-a"></span><span class="generation-cloud cloud-b"></span></div><div class="modal-kicker">AI STORY STUDIO</div><h2 id="modalTitle">故事正在慢慢长出来</h2><p class="modal-subtitle" id="generationStatus">正在连接创作服务…</p><div class="generation-steps"><span class="generation-step active"><i>✦</i>编织故事</span><b></b><span class="generation-step" id="generationIllustrations"><i>2</i>绘制插画</span><b></b><span class="generation-step"><i>3</i>准备好啦</span></div><p class="generation-footnote">插画按场景逐页生成，请稍候。</p></div>`);
   document.getElementById("modalPanel").querySelector(".modal-close")?.remove();
   task(message => { const status = document.getElementById("generationStatus"); if (status) status.textContent = message; }).catch(error => {
-    openModal(`<button class="modal-close" data-close-modal aria-label="关闭">×</button><div class="modal-kicker">STORY GENERATION</div><h2 id="modalTitle">这次没有生成成功</h2><p class="modal-subtitle">${safeText(error.message)}</p><div class="modal-footer"><button class="secondary-button" data-close-modal>关闭</button><button class="primary-button" id="retryStory">重试生成 <span>↻</span></button></div>`);
+    const missingKey = error.message.includes("OPENAI_API_KEY");
+    const detail = missingKey
+      ? `${error.message}。请在项目根目录新建 .env，填写 OPENAI_API_KEY=你的密钥，保存后点击“重试生成”。密钥只保存在服务端。`
+      : error.message;
+    openModal(`<button class="modal-close" data-close-modal aria-label="关闭">×</button><div class="modal-kicker">STORY GENERATION</div><h2 id="modalTitle">这次没有生成成功</h2><p class="modal-subtitle">${safeText(detail)}</p><div class="modal-footer"><button class="secondary-button" data-close-modal>关闭</button><button class="primary-button" id="retryStory">重试生成 <span>↻</span></button></div>`);
     document.getElementById("retryStory").onclick = () => showGeneration(task);
   });
 }

@@ -5,9 +5,15 @@ import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
-try { process.loadEnvFile(path.join(root, ".env")); } catch (error) {
-  if (error.code !== "ENOENT") throw error;
+async function loadApiKey() {
+  if (process.env.OPENAI_API_KEY) return;
+  try {
+    process.loadEnvFile(path.join(root, ".env"));
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
 }
+await loadApiKey();
 const port = Number(process.env.PORT || 4173);
 const mime = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml" };
 
@@ -36,6 +42,7 @@ async function openai(endpoint, payload) {
 }
 
 async function generateStory(input) {
+  await loadApiKey();
   if (!process.env.OPENAI_API_KEY) throw Object.assign(new Error("服务端尚未配置 OPENAI_API_KEY"), { status: 503 });
   const storyId = randomUUID();
   const minutes = input.length === "短篇" ? "3-4 分钟" : input.length === "长篇" ? "8-10 分钟" : "5-6 分钟";
@@ -58,6 +65,7 @@ async function generateStory(input) {
 }
 
 async function generateImages(storyId) {
+  await loadApiKey();
   if (!process.env.OPENAI_API_KEY) throw Object.assign(new Error("服务端尚未配置 OPENAI_API_KEY"), { status: 503 });
   const file = path.join(root, "generated", storyId, "story.json");
   const story = JSON.parse(await readFile(file, "utf8"));
