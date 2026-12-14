@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#192737" />
+    <title>Dreamy Tales · 梦境故事屋</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="#" aria-label="Dreamy Tales 首页">
+          <span class="brand-mark">✦</span>
+          <span><strong>dreamy tales</strong><small>梦境故事屋</small></span>
+        </a>
+
+        <button class="new-story-button" id="newStoryButton"><span>＋</span> 创作新故事</button>
+
+        <div class="nav-label">故事空间</div>
+        <nav class="main-nav" aria-label="主导航">
+          <button class="nav-item active" data-view="home"><span class="nav-icon">⌂</span>故事屋</button>
+          <button class="nav-item" data-view="library"><span class="nav-icon">▤</span>我的故事<span class="nav-count" id="storyCount">1</span></button>
+          <button class="nav-item" data-view="characters"><span class="nav-icon">♡</span>孩子角色</button>
+        </nav>
+
+        <div class="sidebar-divider"></div>
+        <div class="sidebar-section-heading"><span class="nav-label">小小主角</span><button class="tiny-icon-button" id="addCharacterButton" title="添加孩子角色" aria-label="添加孩子角色">＋</button></div>
+        <div class="character-list" id="characterList"></div>
+
+        <div class="sidebar-bottom">
+          <div class="sleep-note"><span class="sleep-moon">☾</span><span>今天也辛苦啦<small>愿你有个好梦</small></span><span class="sleep-star">✳</span></div>
+          <button class="parent-button" id="privacyButton"><span class="parent-avatar">家</span><span>家长空间<small>资料仅保存在此设备</small></span><span class="parent-menu">···</span></button>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="breadcrumb"><span>故事屋</span><span class="breadcrumb-separator">/</span><strong id="pageTitle">晚安，准备好听故事了吗？</strong></div>
+          <div class="topbar-right"><span class="local-status"><i></i> 已保存在本地</span><button class="mobile-menu-button" id="mobileMenuButton" aria-label="打开菜单">☰</button></div>
+        </header>
+
+        <section class="page-view active" id="homeView">
+          <div class="welcome-row"><div><div class="eyebrow"><span class="eyebrow-star">✳</span> MONDAY, DECEMBER 14</div><h1>给今天，讲一个<span>温柔的故事</span></h1><p class="welcome-copy">选一个小小主角，让想象力陪伴他进入梦乡。</p></div><div class="welcome-doodle" aria-hidden="true"><span class="doodle-star star-one">✳</span><span class="doodle-moon">☾</span><span class="doodle-star star-two">✦</span></div></div>
+
+          <div class="feature-story">
+            <div class="feature-image-wrap">
+              <img class="feature-image" src="./public/assets/storybook-reference.png" alt="温暖手绘风格的睡前绘本场景" />
+              <div class="image-caption"><span>今晚的灵感</span><i></i><span>森林里的小小秘密</span></div>
+              <span class="image-sparkle sparkle-a">✦</span><span class="image-sparkle sparkle-b">✳</span>
+            </div>
+            <div class="feature-copy">
+              <div class="feature-topline"><span class="pill pill-gold">睡前精选</span><span class="feature-time">◷ 约 5 分钟</span></div>
+              <h2>月亮邮差<br />和迷路的小星星</h2>
+              <p class="feature-description">一个关于勇气、友谊，还有一点点魔法的夜晚。</p>
+              <div class="feature-meta"><div class="mini-avatars"><span>☾</span><span>✦</span><span>♡</span></div><span>适合一起慢慢读</span></div>
+              <button class="primary-button read-feature-button" id="readFeatureButton">打开这本故事 <span>→</span></button>
+              <div class="feature-decor">GOOD NIGHT, LITTLE DREAMER</div>
+            </div>
+          </div>
+
+          <section class="recent-section">
+            <div class="section-heading"><div><span class="section-kicker">YOUR LITTLE LIBRARY</span><h2>故事书架</h2></div><button class="text-button" data-go="library">全部故事 <span>→</span></button></div>
+            <div class="story-grid" id="homeStoryGrid"></div>
+          </section>
+          <footer class="home-footer"><span>慢一点，故事还在等你。</span><span class="footer-stars">✳　✦　✳</span></footer>
+        </section>
+
+        <section class="page-view" id="libraryView">
+          <div class="simple-page-heading"><div class="eyebrow">YOUR LITTLE LIBRARY</div><h1>故事书架</h1><p>每一个夜晚，都有自己的小小故事。</p></div>
+          <div class="filter-row"><div class="filter-tabs"><button class="filter-tab selected" data-filter="all">全部故事</button><button class="filter-tab" data-filter="saved">已收藏</button></div><button class="outline-button" id="libraryCreateButton">＋ 创作故事</button></div>
+          <div class="library-grid" id="libraryGrid"></div>
+        </section>
+
+        <section class="page-view" id="charactersView">
+          <div class="simple-page-heading"><div class="eyebrow">LITTLE DREAMERS</div><h1>孩子角色</h1><p>保存小主角的形象，下一本故事可以继续见面。</p></div>
+          <div class="character-page-toolbar"><span id="characterPageCount">0 位小主角</span><button class="primary-button" id="characterPageAdd">＋ 添加孩子角色</button></div>
+          <div class="characters-grid" id="charactersGrid"></div>
+          <div class="privacy-inline"><span>⌑</span><div><strong>孩子的照片，仅用于故事创作</strong><p>角色照片保存在当前设备的浏览器中。你可以随时替换或删除。</p></div></div>
+        </section>
+
+        <section class="page-view reader-view" id="readerView">
+          <div class="reader-top"><button class="back-button" id="readerBack">← <span>返回故事屋</span></button><span class="reader-book-title" id="readerTitle"></span><button class="reader-menu-button" id="readerSaveButton" title="收藏故事">♡</button></div>
+          <div class="reader-stage">
+            <div class="book-spread">
+              <div class="book-art"><img id="readerImage" src="./public/assets/storybook-reference.png" alt="绘本场景" /><div class="art-page-mark">DREAMY TALES <span>✦</span></div></div>
+              <div class="book-text-page"><div class="chapter-label">一个小小的睡前故事</div><div class="chapter-star">✳</div><h1 id="readerSceneTitle"></h1><p id="readerText"></p><div class="read-aloud"><button id="listenButton" aria-label="朗读本页">▶</button><span id="listenLabel">听一听这一页</span><span class="sound-wave"><i></i><i></i><i></i><i></i><i></i></span></div><div class="text-page-number" id="readerPageNumber"></div></div>
+            </div>
+            <div class="reader-controls"><button class="reader-arrow" id="previousPage" aria-label="上一页">←</button><div class="reader-progress"><div class="reader-progress-label"><span id="readerProgressLabel">故事的开始</span><span id="readerProgressCount">1 / 6</span></div><div class="progress-track"><i id="readerProgressBar"></i></div></div><button class="reader-arrow next-arrow" id="nextPage" aria-label="下一页">→</button></div>
+          </div>
+        </section>
+
+        <section class="page-view goodnight-view" id="goodnightView"><div class="goodnight-scene"><span class="goodnight-star gs-one">✦</span><span class="goodnight-star gs-two">✳</span><div class="goodnight-moon">☾</div><div class="goodnight-hill hill-one"></div><div class="goodnight-hill hill-two"></div><div class="goodnight-content"><span class="eyebrow">THE END OF TONIGHT'S STORY</span><h1>晚安，<span id="goodnightName">小小夢想家</span></h1><p>把今晚的故事放进梦里，<br />明天我们再见。</p><button class="primary-button" id="goodnightHome">回到故事屋 <span>→</span></button></div></div></section>
+      </main>
+    </div>
+
+    <div class="modal-backdrop" id="modalBackdrop">
+      <section class="modal-panel" id="modalPanel" role="dialog" aria-modal="true" aria-labelledby="modalTitle"></section>
+    </div>
+    <div class="toast" id="toast"></div>
+    <script src="./app.js"></script>
+  </body>
+</html>
