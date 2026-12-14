@@ -49,15 +49,15 @@
           <div class="feature-story">
             <div class="feature-image-wrap">
               <img class="feature-image" src="./public/assets/storybook-reference.png" alt="温暖手绘风格的睡前绘本场景" />
-              <div class="image-caption"><span>今晚的灵感</span><i></i><span>森林里的小小秘密</span></div>
+              <div class="image-caption"><span>今晚的灵感</span><i></i><span>为孩子创作一本专属绘本</span></div>
               <span class="image-sparkle sparkle-a">✦</span><span class="image-sparkle sparkle-b">✳</span>
             </div>
             <div class="feature-copy">
-              <div class="feature-topline"><span class="pill pill-gold">睡前精选</span><span class="feature-time">◷ 约 5 分钟</span></div>
-              <h2>月亮邮差<br />和迷路的小星星</h2>
-              <p class="feature-description">一个关于勇气、友谊，还有一点点魔法的夜晚。</p>
-              <div class="feature-meta"><div class="mini-avatars"><span>☾</span><span>✦</span><span>♡</span></div><span>适合一起慢慢读</span></div>
-              <button class="primary-button read-feature-button" id="readFeatureButton">打开这本故事 <span>→</span></button>
+              <div class="feature-topline"><span class="pill pill-gold">今晚的创作</span><span class="feature-time">AI 原创故事与插画</span></div>
+              <h2>让孩子成为<br />故事里的主角</h2>
+              <p class="feature-description">写下关键词、选择主题，生成专属故事和逐页绘本插画。</p>
+              <div class="feature-meta"><div class="mini-avatars"><span>☾</span><span>✦</span><span>♡</span></div><span>每一次创作都从输入开始</span></div>
+              <button class="primary-button read-feature-button" id="readFeatureButton">开始创作 <span>→</span></button>
               <div class="feature-decor">GOOD NIGHT, LITTLE DREAMER</div>
             </div>
           </div>
@@ -89,11 +89,11 @@
               <div class="book-art"><img id="readerImage" src="./public/assets/storybook-reference.png" alt="绘本场景" /><div class="art-page-mark">DREAMY TALES <span>✦</span></div></div>
               <div class="book-text-page"><div class="chapter-label">一个小小的睡前故事</div><div class="chapter-star">✳</div><h1 id="readerSceneTitle"></h1><p id="readerText"></p><div class="read-aloud"><button id="listenButton" aria-label="朗读本页">▶</button><span id="listenLabel">听一听这一页</span><span class="sound-wave"><i></i><i></i><i></i><i></i><i></i></span></div><div class="text-page-number" id="readerPageNumber"></div></div>
             </div>
-            <div class="reader-controls"><button class="reader-arrow" id="previousPage" aria-label="上一页">←</button><div class="reader-progress"><div class="reader-progress-label"><span id="readerProgressLabel">故事的开始</span><span id="readerProgressCount">1 / 6</span></div><div class="progress-track"><i id="readerProgressBar"></i></div></div><button class="reader-arrow next-arrow" id="nextPage" aria-label="下一页">→</button></div>
+            <div class="reader-controls"><button class="reader-arrow" id="previousPage" aria-label="上一页">←</button><div class="reader-progress"><div class="reader-progress-label"><span id="readerProgressLabel">故事的开始</span><span id="readerProgressCount">1 / 6</span></div><div class="progress-track"><i id="readerProgressBar"></i></div></div><button class="reader-arrow" id="autoPlayButton" aria-label="自动播放">▶</button><button class="reader-arrow next-arrow" id="nextPage" aria-label="下一页">→</button></div>
           </div>
         </section>
 
-        <section class="page-view goodnight-view" id="goodnightView"><div class="goodnight-scene"><span class="goodnight-star gs-one">✦</span><span class="goodnight-star gs-two">✳</span><div class="goodnight-moon">☾</div><div class="goodnight-hill hill-one"></div><div class="goodnight-hill hill-two"></div><div class="goodnight-content"><span class="eyebrow">THE END OF TONIGHT'S STORY</span><h1>晚安，<span id="goodnightName">小小夢想家</span></h1><p>把今晚的故事放进梦里，<br />明天我们再见。</p><button class="primary-button" id="goodnightHome">回到故事屋 <span>→</span></button></div></div></section>
+        <section class="page-view goodnight-view" id="goodnightView"><div class="goodnight-scene"><img id="goodnightCover" class="goodnight-cover" alt="本次故事封面"><span class="goodnight-star gs-one">✦</span><span class="goodnight-star gs-two">✳</span><div class="goodnight-moon">☾</div><div class="goodnight-hill hill-one"></div><div class="goodnight-hill hill-two"></div><div class="goodnight-content"><span class="eyebrow">THE END OF TONIGHT'S STORY</span><h1>晚安，<span id="goodnightName">小小梦想家</span></h1><p id="goodnightLead">把今晚的故事放进梦里，明天我们再见。</p><button class="primary-button" id="goodnightReadAgain">重新阅读</button><button class="primary-button" id="goodnightCreate">重新创作 <span>→</span></button></div></div></section>
       </main>
     </div>
 

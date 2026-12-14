@@ -1,37 +1,17 @@
 const STORAGE_KEY = "dreamy-tales-app-v1";
 
-const scenes = [
-  { title: "夜色刚刚降临", text: "太阳把最后一抹金色，轻轻收进了山的后面。小满趴在窗边，数着天上一颗、两颗、三颗刚刚亮起的星星。", tag: "月亮与星空", image: "./public/assets/storybook-reference.png" },
-  { title: "一封特别的信", text: "忽然，一只戴着蓝色邮差帽的小兔子，扑棱着耳朵落在窗台上。\\n「请问，小满在吗？月亮先生寄来了一封信。」", tag: "月亮与星空", image: "./public/assets/storybook-reference.png" },
-  { title: "出发去找星星", text: "信里说，一颗迷路的小星星躲进了森林。小满披上软软的外套，和兔子邮差一起，沿着月光铺成的小路出发了。", tag: "月亮与星空", image: "./public/assets/paper-world-reference.jpg" },
-  { title: "森林里的微光", text: "树叶间传来沙沙声，萤火虫提着小灯笼，为他们照亮前方。走了好一会儿，他们终于听见一阵细细的、像铃铛一样的哭声。", tag: "月亮与星空", image: "./public/assets/storybook-reference.png" },
-  { title: "把星星送回家", text: "小满伸出手，那颗小星星轻轻落进掌心。「别担心，」小满说，「我送你回到月亮身边。」小兔子点点头，带他们搭上了云朵邮车。", tag: "月亮与星空", image: "./public/assets/paper-world-reference.jpg" },
-  { title: "晚安，小小星星", text: "月亮先生把小星星安放回夜空。它闪呀闪，像是在说谢谢。小满也回到温暖的被窝里，闭上眼睛，梦见自己正乘着云朵，慢慢回家。", tag: "月亮与星空", image: "./public/assets/storybook-reference.png" }
-];
-
-const defaultStory = {
-  id: "demo-moon-postman",
-  title: "月亮邮差和迷路的小星星",
-  childName: "小满",
-  childId: null,
-  theme: "月亮与星空",
-  length: "5 分钟",
-  createdAt: "今晚的睡前精选",
-  image: "./public/assets/storybook-reference.png",
-  favorite: true,
-  scenes
-};
-
 let state = loadState();
-let currentStoryId = defaultStory.id;
+let currentStoryId = null;
 let currentPage = 0;
 let libraryFilter = "all";
 let toastTimer;
+let autoPlayTimer = null;
 
 function loadState() {
   try {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY));
     if (parsed && Array.isArray(parsed.stories) && Array.isArray(parsed.characters)) {
+      parsed.stories = parsed.stories.filter(story => Array.isArray(story.scenes) && story.scenes.length >= 5 && story.scenes.every(scene => scene.scene_id && scene.narrative && scene.image));
       return parsed;
     }
   } catch {}
@@ -48,7 +28,7 @@ function saveState() {
 }
 
 function allStories() {
-  return [defaultStory, ...state.stories];
+  return state.stories;
 }
 
 function safeText(value = "") {
@@ -98,9 +78,9 @@ function bindStoryCards(container) {
     event.stopPropagation();
     const story = state.stories.find(item => item.id === button.dataset.favorite);
     if (story) story.favorite = !story.favorite;
-    else defaultStory.favorite = !defaultStory.favorite;
+    else return;
     renderAll();
-    showToast(story?.favorite ?? defaultStory.favorite ? "已加入收藏" : "已取消收藏");
+    showToast(story.favorite ? "已加入收藏" : "已取消收藏");
   }));
   container.querySelectorAll("[data-delete-story]").forEach(button => button.addEventListener("click", event => {
     event.stopPropagation();
@@ -120,8 +100,10 @@ function renderStories() {
   const homeGrid = document.getElementById("homeStoryGrid");
   const userStories = [...state.stories].reverse();
   const homeItems = userStories.slice(0, 2);
-  if (homeItems.length < 2) homeItems.push(defaultStory);
-  homeGrid.innerHTML = homeItems.map(story => storyCard(story)).join("");
+  if (!homeItems.length) homeGrid.innerHTML = `<div class="empty-state"><strong>故事书架还空着</strong>创作一本专属于今晚的故事。</div>`;
+  else if (homeItems.length < 2) homeItems.push(...userStories.slice(2, 3));
+  else homeGrid.innerHTML = homeItems.map(story => storyCard(story)).join("");
+  if (homeItems.length) homeGrid.innerHTML = homeItems.map(story => storyCard(story)).join("");
   bindStoryCards(homeGrid);
 
   const libraryGrid = document.getElementById("libraryGrid");
@@ -263,14 +245,14 @@ function openConfirm(title, description, actionLabel, onConfirm, danger = true) 
 }
 
 const themes = [
-  ["🌙", "月亮与星空"], ["🌳", "魔法森林"], ["🐚", "海边与海洋"],
-  ["🪁", "勇气与探索"], ["🍞", "友谊与分享"], ["🦊", "动物伙伴"]
+  ["🪁", "勇气与冒险"], ["🤝", "友情与合作"], ["🏡", "亲情与陪伴"],
+  ["🌱", "成长与发现"], ["✨", "奇幻探索"], ["🐾", "动物伙伴"]
 ];
 
 function openCreateModal(selectedCharacterId = "") {
   const selectedCharacter = state.characters.find(character => character.id === selectedCharacterId);
   const firstCharacter = selectedCharacter || state.characters[0] || null;
-  const selectedTheme = "月亮与星空";
+  const selectedTheme = "勇气与冒险";
   const content = `
     <button class="modal-close" data-close-modal aria-label="关闭">×</button>
     <div class="modal-kicker">TONIGHT'S LITTLE ADVENTURE</div><h2 id="modalTitle">今晚想听什么故事？</h2>
@@ -279,11 +261,13 @@ function openCreateModal(selectedCharacterId = "") {
       <label class="form-label" for="storyCharacter">故事主角</label>
       <select class="text-input" id="storyCharacter" name="character">${state.characters.length ? state.characters.map(character => `<option value="${safeText(character.id)}" ${firstCharacter?.id === character.id ? "selected" : ""}>${safeText(character.name)}${character.photo ? " · 已保存照片角色" : ""}</option>`).join("") : `<option value="">小小主角</option>`}<option value="temporary">临时创建一位主角</option></select>
       <div id="temporaryNameWrap" style="display:none"><label class="form-label" for="temporaryName">主角称呼</label><input class="text-input" id="temporaryName" name="temporaryName" placeholder="例如：小满"></div>
-      <label class="form-label">选择一个主题</label><div class="theme-grid" id="themeGrid">${themes.map(([icon, label], index) => `<button class="theme-option ${index === 0 ? "selected" : ""}" type="button" data-theme="${label}"><span>${icon}</span>${label}</button>`).join("")}</div>
-      <label class="form-label" for="storyKeywords">故事关键词</label><input class="text-input" id="storyKeywords" name="keywords" placeholder="小兔子、会唱歌的月亮" value="小兔子、会唱歌的月亮">
+      <label class="form-label" for="protagonistType">主角设定</label><input class="text-input" id="protagonistType" name="protagonistType" placeholder="例如：勇敢的小兔子，会修理星星灯">
+      <label class="form-label">选择一个主题</label><div class="theme-grid" id="themeGrid">${themes.map(([icon, label]) => `<button class="theme-option ${label === selectedTheme ? "selected" : ""}" type="button" data-theme="${label}"><span>${icon}</span>${label}</button>`).join("")}</div>
+      <label class="form-label" for="storyKeywords">故事关键词</label><input class="text-input" id="storyKeywords" name="keywords" placeholder="小兔子、会唱歌的月亮" required>
+      <label class="form-label" for="storyWish">孩子希望发生什么 <span style="color:#aaa79c;font-weight:400">可选</span></label><textarea class="text-area" id="storyWish" name="wish" placeholder="例如：希望主角最后找到回家的路"></textarea>
       <p class="form-hint">写下孩子今晚最喜欢的事物，故事会因此变得特别。</p>
       <label class="form-label">故事长度</label><div class="option-row" id="lengthOptions">${["短一点 · 3 分钟", "刚刚好 · 5 分钟", "慢慢听 · 8 分钟"].map((label, index) => `<button type="button" class="option-chip ${index === 1 ? "selected" : ""}" data-length="${label}">${label}</button>`).join("")}</div>
-      <div class="privacy-note">故事会以温柔、适龄的方式展开。孩子照片（如有）仅作角色参考。</div>
+      <div class="privacy-note">故事由服务端 AI 按文字设定生成。角色照片仍保存在本设备，目前不会上传或用于绘图。</div>
       <div class="modal-footer"><button class="secondary-button" type="button" data-close-modal>先等等</button><button class="primary-button" type="submit">开始编织故事 <span>✦</span></button></div>
     </form>`;
   openModal(content);
@@ -310,69 +294,40 @@ function openCreateModal(selectedCharacterId = "") {
     const childName = character?.name || String(form.get("temporaryName") || "").trim() || "小小主角";
     const keywords = String(form.get("keywords") || "").trim();
     if (!keywords) return showToast("添一两个今晚的故事灵感吧");
-    const id = `story-${crypto.randomUUID()}`;
-    const story = {
-      id,
-      childId: character?.id || null,
-      childName,
-      title: `${childName}和${theme}的小秘密`,
-      theme,
-      keywords,
-      length,
-      createdAt: "刚刚",
-      image: character?.photo || "./public/assets/storybook-reference.png",
-      favorite: false,
-      scenes: createStoryScenes(childName, keywords, theme, character?.photo || "")
-    };
-    closeModal();
-    showGeneration(story);
+    const protagonist = String(form.get("protagonistType") || "").trim() || `${childName}${character?.interests?.length ? `，喜欢${character.interests.join("、")}` : ""}`;
+    const input = { keywords, theme, protagonist, length: length.startsWith("3") ? "短篇" : length.startsWith("8") ? "长篇" : "中篇", wish: String(form.get("wish") || "").trim(), childName, characterReference: character ? { name: character.name, age: character.age, interests: character.interests } : null };
+    showGeneration(async progress => {
+      progress("正在构思原创故事…");
+      const response = await fetch("/api/stories", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(input) });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "故事生成失败");
+      const story = { ...payload, childId: character?.id || null, childName, theme, keywords, length, createdAt: "刚刚", favorite: false };
+      progress("故事完成，正在逐页绘制插画…");
+      const imagesResponse = await fetch(`/api/stories/${story.id}/illustrations`, { method: "POST" });
+      const illustrated = await imagesResponse.json();
+      if (!imagesResponse.ok) throw new Error(illustrated.error || "插画生成失败");
+      state.stories.push({ ...story, ...illustrated });
+      saveState();
+      renderAll();
+      closeModal();
+      openReader(story.id);
+      showToast("今晚的故事已经准备好啦");
+    });
   });
 }
 
-function createStoryScenes(name, keywords, theme, image) {
-  const idea = keywords.split(/[、,，\s]+/).filter(Boolean);
-  const friend = idea[0] || "一只小兔子";
-  const magical = idea[1] || "一颗闪亮的星星";
-  const setting = {
-    "月亮与星空": ["月亮照亮的小路", "云朵邮车", "把星星送回夜空"],
-    "魔法森林": ["长满萤火花的林间小路", "会说话的橡果车", "让森林重新亮起来"],
-    "海边与海洋": ["月光下的沙滩", "贝壳小船", "把迷路的小海龟送回珊瑚湾"],
-    "勇气与探索": ["安静山谷里的石阶", "会发光的指南针", "发现藏在山顶的惊喜"],
-    "友谊与分享": ["开满小花的草地", "装满点心的小篮子", "和新朋友一起分享快乐"],
-    "动物伙伴": ["动物们住着的绿树林", "松果做的小马车", "帮助森林伙伴找到回家的路"]
-  }[theme] || ["月亮照亮的小路", "云朵邮车", "把星星送回夜空"];
-  const paragraphs = [
-    `${name}刚刚钻进软软的被窝，窗外的夜空就亮起了一颗、两颗、三颗星星。${name}把脸贴近窗户，发现今晚的月色好像比平时更温柔。`,
-    `忽然，窗边传来轻轻的敲门声。${friend}带着一张小小的地图来找${name}：「${magical}遇到一点小麻烦，我们一起去看看吧。」`,
-    `${name}披上外套，沿着${setting[0]}出发。路边的花儿轻轻摇晃，微风像在悄悄指路，${magical}就在前方等着他们。`,
-    `他们遇到一段需要耐心通过的小路。${name}和${friend}互相帮忙，听见风儿轻轻唱歌，心里也渐渐有了主意。`,
-    `${name}终于找到${magical}，原来它只是需要一位朋友陪伴。大家一起完成了任务，${setting[2]}，周围也亮起了温柔的光。`,
-    `回家的路上，${name}打了一个小小的哈欠。月亮送来一片软软的云，把${name}轻轻托回温暖的被窝。今晚，所有好梦都在窗边亮晶晶地等候。`
-  ];
-  const titles = ["一个特别的夜晚", "窗边的小客人", "沿着线索出发", "一起想个办法", "完成温柔的约定", "好梦正在路上"];
-  return paragraphs.map((text, index) => ({ title: titles[index], text, image: image || (index === 2 || index === 4 ? "./public/assets/paper-world-reference.jpg" : "./public/assets/storybook-reference.png"), tag: theme }));
-}
-
-function showGeneration(story) {
-  openModal(`<div class="generation-panel"><div class="generation-illustration"><span class="generation-moon">☾</span><span class="generation-star">✦</span><span class="generation-cloud cloud-a"></span><span class="generation-cloud cloud-b"></span></div><div class="modal-kicker">A LITTLE MAGIC IS HAPPENING</div><h2 id="modalTitle">故事正在慢慢长出来</h2><p class="modal-subtitle">月亮邮差正在为 ${safeText(story.childName)} 整理今晚的冒险……</p><div class="generation-steps"><span class="generation-step active"><i>✓</i>编织故事</span><b></b><span class="generation-step" id="generationIllustrations"><i>2</i>绘制插画</span><b></b><span class="generation-step"><i>3</i>准备好啦</span></div><p class="generation-footnote">大约需要几秒钟，请把想象力借给我们。</p></div>`);
-  const panel = document.getElementById("modalPanel");
-  panel.querySelector(".modal-close")?.remove();
-  setTimeout(() => {
-    document.getElementById("generationIllustrations")?.classList.add("active");
-    if (document.getElementById("generationIllustrations")) document.getElementById("generationIllustrations").innerHTML = "<i>✓</i>绘制插画";
-  }, 700);
-  setTimeout(() => {
-    state.stories.push(story);
-    saveState();
-    renderAll();
-    closeModal();
-    openReader(story.id);
-    showToast("今晚的故事已经准备好啦");
-  }, 1500);
+function showGeneration(task) {
+  openModal(`<div class="generation-panel"><div class="generation-illustration"><span class="generation-moon">☾</span><span class="generation-star">✦</span><span class="generation-cloud cloud-a"></span><span class="generation-cloud cloud-b"></span></div><div class="modal-kicker">AI STORY STUDIO</div><h2 id="modalTitle">故事正在慢慢长出来</h2><p class="modal-subtitle" id="generationStatus">正在连接创作服务…</p><div class="generation-steps"><span class="generation-step active"><i>✦</i>编织故事</span><b></b><span class="generation-step" id="generationIllustrations"><i>2</i>绘制插画</span><b></b><span class="generation-step"><i>3</i>准备好啦</span></div><p class="generation-footnote">插画按场景逐页生成，请稍候。</p></div>`);
+  document.getElementById("modalPanel").querySelector(".modal-close")?.remove();
+  task(message => { const status = document.getElementById("generationStatus"); if (status) status.textContent = message; }).catch(error => {
+    openModal(`<button class="modal-close" data-close-modal aria-label="关闭">×</button><div class="modal-kicker">STORY GENERATION</div><h2 id="modalTitle">这次没有生成成功</h2><p class="modal-subtitle">${safeText(error.message)}</p><div class="modal-footer"><button class="secondary-button" data-close-modal>关闭</button><button class="primary-button" id="retryStory">重试生成 <span>↻</span></button></div>`);
+    document.getElementById("retryStory").onclick = () => showGeneration(task);
+  });
 }
 
 function openReader(storyId) {
-  const story = allStories().find(item => item.id === storyId) || defaultStory;
+  const story = allStories().find(item => item.id === storyId);
+  if (!story) return showToast("这本故事目前无法打开");
   currentStoryId = story.id;
   currentPage = 0;
   const reader = document.getElementById("readerView");
@@ -382,21 +337,26 @@ function openReader(storyId) {
   document.getElementById("pageTitle").textContent = "一起读个故事";
   document.querySelectorAll(".nav-item").forEach(item => item.classList.remove("active"));
   drawReaderPage();
+  clearInterval(autoPlayTimer);
+  autoPlayTimer = null;
+  document.getElementById("autoPlayButton").textContent = "▶";
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function drawReaderPage() {
-  const story = allStories().find(item => item.id === currentStoryId) || defaultStory;
+  const story = allStories().find(item => item.id === currentStoryId);
+  if (!story) return;
+  window.speechSynthesis?.cancel();
   const page = story.scenes[Math.min(currentPage, story.scenes.length - 1)];
   const total = story.scenes.length;
   const spread = document.querySelector(".book-spread");
   spread.classList.remove("page-turn");
   void spread.offsetWidth;
   spread.classList.add("page-turn");
-  document.getElementById("readerImage").src = page.image || story.image || "./public/assets/storybook-reference.png";
+  document.getElementById("readerImage").src = page.image;
   document.getElementById("readerImage").alt = `${page.title}：绘本故事插画`;
   document.getElementById("readerSceneTitle").textContent = page.title;
-  document.getElementById("readerText").textContent = page.text;
+  document.getElementById("readerText").textContent = page.narrative || page.text;
   document.getElementById("readerPageNumber").textContent = String(currentPage + 1).padStart(2, "0");
   document.getElementById("readerProgressCount").textContent = `${currentPage + 1} / ${total}`;
   document.getElementById("readerProgressLabel").textContent = currentPage === total - 1 ? "故事的尾声" : currentPage === 0 ? "故事的开始" : "正在发生的小冒险";
@@ -406,8 +366,12 @@ function drawReaderPage() {
 }
 
 function finishStory() {
-  const story = allStories().find(item => item.id === currentStoryId) || defaultStory;
-  document.getElementById("goodnightName").textContent = story.childName || "小小梦想家";
+  const story = allStories().find(item => item.id === currentStoryId);
+  if (!story) return;
+  window.speechSynthesis?.cancel();
+  document.getElementById("goodnightName").textContent = story.title;
+  document.getElementById("goodnightLead").textContent = `${story.childName || story.protagonist}，今晚的冒险结束啦。愿你带着${story.protagonist || "勇敢的主角"}的好梦，安心入睡。`;
+  document.getElementById("goodnightCover").src = story.image;
   document.querySelectorAll(".page-view").forEach(view => view.classList.remove("active"));
   document.getElementById("goodnightView").classList.add("active");
   document.getElementById("pageTitle").textContent = "晚安，好梦";
@@ -419,7 +383,11 @@ document.getElementById("newStoryButton").addEventListener("click", () => openCr
 document.getElementById("libraryCreateButton").addEventListener("click", () => openCreateModal());
 document.getElementById("addCharacterButton").addEventListener("click", () => openCharacterModal());
 document.getElementById("characterPageAdd").addEventListener("click", () => openCharacterModal());
-document.getElementById("readFeatureButton").addEventListener("click", () => openReader(defaultStory.id));
+document.getElementById("readFeatureButton").addEventListener("click", () => {
+  const story = state.stories.at(-1);
+  if (story) openReader(story.id);
+  else openCreateModal();
+});
 document.getElementById("readerBack").addEventListener("click", () => setView("home"));
 document.getElementById("previousPage").addEventListener("click", () => {
   if (currentPage > 0) {
@@ -428,21 +396,49 @@ document.getElementById("previousPage").addEventListener("click", () => {
   }
 });
 document.getElementById("nextPage").addEventListener("click", () => {
-  const story = allStories().find(item => item.id === currentStoryId) || defaultStory;
+  const story = allStories().find(item => item.id === currentStoryId);
+  if (!story) return;
   if (currentPage < story.scenes.length - 1) {
     currentPage += 1;
     drawReaderPage();
   } else finishStory();
 });
+document.getElementById("autoPlayButton").addEventListener("click", () => {
+  if (autoPlayTimer) {
+    clearInterval(autoPlayTimer);
+    autoPlayTimer = null;
+    document.getElementById("autoPlayButton").textContent = "▶";
+    return;
+  }
+  document.getElementById("autoPlayButton").textContent = "Ⅱ";
+  autoPlayTimer = setInterval(() => {
+    const story = allStories().find(item => item.id === currentStoryId);
+    if (!story || !document.getElementById("readerView").classList.contains("active")) {
+      clearInterval(autoPlayTimer);
+      autoPlayTimer = null;
+      return;
+    }
+    if (currentPage >= story.scenes.length - 1) {
+      clearInterval(autoPlayTimer);
+      autoPlayTimer = null;
+      finishStory();
+      return;
+    }
+    currentPage += 1;
+    drawReaderPage();
+  }, 7000);
+});
 document.getElementById("readerSaveButton").addEventListener("click", () => {
   const story = state.stories.find(item => item.id === currentStoryId);
   if (story) story.favorite = !story.favorite;
-  else defaultStory.favorite = !defaultStory.favorite;
+  else return;
   drawReaderPage();
   renderStories();
-  showToast(story?.favorite ?? defaultStory.favorite ? "已加入收藏" : "已取消收藏");
+  showToast(story.favorite ? "已加入收藏" : "已取消收藏");
 });
 document.getElementById("goodnightHome").addEventListener("click", () => setView("home"));
+document.getElementById("goodnightReadAgain").addEventListener("click", () => openReader(currentStoryId));
+document.getElementById("goodnightCreate").addEventListener("click", () => openCreateModal());
 document.getElementById("mobileMenuButton").addEventListener("click", () => {
   const open = document.querySelector(".sidebar").classList.toggle("mobile-open");
   document.getElementById("mobileMenuButton").setAttribute("aria-expanded", String(open));
